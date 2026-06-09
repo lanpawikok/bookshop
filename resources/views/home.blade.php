@@ -262,19 +262,26 @@
                         <span class="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition">Keranjang</span>
                     </a>
                     
-                    @php
-                        $user = session('user');
+                   @php
+                    $user = session('user');
+                    $profilePhoto = session('profile_photo', '');
                     @endphp
-                    
-                    @if($user && isset($user['id']))
-                        <div class="relative group">
-                            <button class="flex items-center space-x-2 text-gray-600 hover:text-red-600 transition px-3 py-1.5 rounded-full hover:bg-gray-50">
+
+                @if($user && isset($user['id']))
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 text-gray-600 hover:text-red-600 transition px-3 py-1.5 rounded-full hover:bg-gray-50">
+                            @if($profilePhoto && file_exists(public_path('uploads/profiles/' . $profilePhoto)))
+                                <img src="{{ asset('uploads/profiles/' . $profilePhoto) }}" 
+                                    alt="Profile" 
+                                    class="w-8 h-8 rounded-full object-cover border-2 border-red-500 shadow-sm">
+                            @else
                                 <div class="w-8 h-8 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-md">
                                     {{ substr($user['name'], 0, 1) }}
                                 </div>
-                                <span class="text-sm font-medium">{{ $user['name'] }}</span>
-                                <i class="fas fa-chevron-down text-xs"></i>
-                            </button>
+                            @endif
+                            <span class="text-sm font-medium">{{ $user['name'] }}</span>
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </button>
                             <div class="absolute right-0 mt-3 w-64 bg-white rounded-xl shadow-2xl hidden group-hover:block border z-50 overflow-hidden transform transition-all duration-200">
                                 @if(in_array($user['role'], ['admin', 'cashier']))
                                     <div class="px-4 py-2 bg-gradient-to-r from-red-500 to-red-600">
@@ -389,18 +396,6 @@
                 <div class="relative animate-fadeInUp delay-200">
                     <div class="relative z-10 transform hover:scale-105 transition duration-700">
                         <img src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=600&h=500&fit=crop" alt="Hero" class="rounded-2xl shadow-2xl">
-                    </div>
-                    <!-- Floating Card -->
-                    <div class="absolute -bottom-6 -left-6 bg-white/10 backdrop-blur-md rounded-xl p-4 animate-float">
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center">
-                                <i class="fas fa-star text-white text-xl"></i>
-                            </div>
-                            <div>
-                                <p class="text-white font-bold text-2xl">4.8/5</p>
-                                <p class="text-xs text-gray-300">Rating Pembaca</p>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>

@@ -23,6 +23,19 @@ class ApiController extends Controller
                 $data = $response->json();
                 Session::put('token', $data['token']);
                 Session::put('user', $data['user']);
+                
+                if (isset($data['user']['profile_photo']) && $data['user']['profile_photo']) {
+                    Session::put('profile_photo', $data['user']['profile_photo']);
+                } else {
+                    Session::forget('profile_photo');
+                }
+                
+                if (isset($data['user']['cover_photo']) && $data['user']['cover_photo']) {
+                    Session::put('cover_photo', $data['user']['cover_photo']);
+                } else {
+                    Session::forget('cover_photo');
+                }
+                
                 return response()->json(['success' => true, 'redirect' => '/']);
             }
             
@@ -289,9 +302,19 @@ class ApiController extends Controller
                 'status' => $request->status
             ]);
             
+            if ($response->failed()) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => $response->json()['message'] ?? 'Update failed'
+                ], $response->status());
+            }
+            
             return response()->json($response->json(), $response->status());
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Connection error: ' . $e->getMessage()], 500);
+            return response()->json([
+                'success' => false, 
+                'message' => 'Connection error: ' . $e->getMessage()
+            ], 500);
         }
     }
 
@@ -313,7 +336,6 @@ class ApiController extends Controller
             if ($response->successful()) {
                 $transactions = $response->json()['data'] ?? [];
                 
-                // Kelompokkan transaksi per bulan
                 $monthlyData = [];
                 $monthlyCounts = [];
                 
@@ -327,20 +349,17 @@ class ApiController extends Controller
                         $monthlyCounts[$key] = 0;
                     }
                     
-                    // Hanya transaksi yang statusnya paid untuk penjualan
                     if ($transaction['status'] == 'paid') {
                         $monthlyData[$key] += $transaction['total_amount'];
                     }
                     $monthlyCounts[$key] += 1;
                 }
                 
-                // Urutkan berdasarkan bulan
                 $monthsOrder = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
                 $labels = [];
                 $sales = [];
                 $counts = [];
                 
-                // Ambil 6 bulan terakhir
                 $currentMonth = (int)date('n');
                 for ($i = 5; $i >= 0; $i--) {
                     $monthIndex = $currentMonth - $i;
@@ -463,43 +482,100 @@ class ApiController extends Controller
         return response()->json(['success' => true, 'message' => 'Cart cleared']);
     }
 
+    // ==================== UPLOAD AVATAR & COVER ====================
     public function uploadAvatar(Request $request)
-{
-    $user = Session::get('user');
-    if (!$user) {
-        return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
-    }
-    
-    if ($request->hasFile('avatar')) {
-        $file = $request->file('avatar');
-        $filename = time() . '_avatar_' . $user['id'] . '.' . $file->getClientOriginalExtension();
-        $path = $file->move(public_path('uploads/profiles'), $filename);
+    {
+        $user = Session::get('user');
+        $token = Session::get('token');
         
-        Session::put('profile_photo', $filename);
+        if (!$user || !$token) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
         
-        return response()->json(['success' => true, 'filename' => $filename]);
+        if ($request->hasFile('avatar')) {
+            $file = $request->file('avatar');
+            $extension = $file->getClientOriginalExtension();
+            $filename = 'user_' . $user['id'] . '_' . time() . '.' . $extension;
+            
+            $path = public_path('uploads/profiles');
+            if (!file_exists($path)) {
+                mkdir($path, 0777, true);
+            }
+            
+            // Hapus file lama jika ada
+            $oldFile = $user['profile_photo'] ?? null;
+            if ($oldFile && file_exists($path . '/' . $oldFile)) {
+                unlink($path . '/' . $oldFile);
+            }
+            
+            $file->move($path, $filename);
+            
+            try {
+                $response = Http::withToken($token)
+                    ->attach('profile_photo', file_get_contents($path . '/' . $filename), $filename)
+                    ->post($this->apiUrl . '/user/upload-profile');
+                
+                if ($response->successful()) {
+                    Session::put('profile_photo', $filename);
+                    $user['profile_photo'] = $filename;
+                    Session::put('user', $user);
+                    return response()->json(['success' => true, 'filename' => $filename]);
+                } else {
+                    return response()->json(['success' => false, 'message' => 'Upload failed'], 500);
+                }
+            } catch (\Exception $e) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            }
+        }
+        
+        return response()->json(['success' => false, 'message' => 'No file uploaded'], 400);
     }
-    
-    return response()->json(['success' => false, 'message' => 'No file uploaded'], 400);
-}
 
-public function uploadCover(Request $request)
-{
-    $user = Session::get('user');
-    if (!$user) {
-        return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
-    }
-    
-    if ($request->hasFile('cover')) {
-        $file = $request->file('cover');
-        $filename = time() . '_cover_' . $user['id'] . '.' . $file->getClientOriginalExtension();
-        $path = $file->move(public_path('uploads/covers'), $filename);
+    public function uploadCover(Request $request)
+    {
+        $user = Session::get('user');
+        $token = Session::get('token');
         
-        Session::put('cover_photo', $filename);
+        if (!$user || !$token) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
         
-        return response()->json(['success' => true, 'filename' => $filename]);
+        if ($request->hasFile('cover')) {
+            $file = $request->file('cover');
+            $extension = $file->getClientOriginalExtension();
+            $filename = 'cover_' . $user['id'] . '_' . time() . '.' . $extension;
+            
+            $path = public_path('uploads/covers');
+            if (!file_exists($path)) {
+                mkdir($path, 0777, true);
+            }
+            
+            // Hapus file lama jika ada
+            $oldFile = $user['cover_photo'] ?? null;
+            if ($oldFile && file_exists($path . '/' . $oldFile)) {
+                unlink($path . '/' . $oldFile);
+            }
+            
+            $file->move($path, $filename);
+            
+            try {
+                $response = Http::withToken($token)
+                    ->attach('cover_photo', file_get_contents($path . '/' . $filename), $filename)
+                    ->post($this->apiUrl . '/user/upload-cover');
+                
+                if ($response->successful()) {
+                    Session::put('cover_photo', $filename);
+                    $user['cover_photo'] = $filename;
+                    Session::put('user', $user);
+                    return response()->json(['success' => true, 'filename' => $filename]);
+                } else {
+                    return response()->json(['success' => false, 'message' => 'Upload failed'], 500);
+                }
+            } catch (\Exception $e) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            }
+        }
+        
+        return response()->json(['success' => false, 'message' => 'No file uploaded'], 400);
     }
-    
-    return response()->json(['success' => false, 'message' => 'No file uploaded'], 400);
-}
-}
+}                                           

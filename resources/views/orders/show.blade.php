@@ -38,23 +38,23 @@
                             </div>
                             <span class="text-xs mt-2 text-gray-500">Pesanan Dibuat</span>
                         </div>
-                        <div class="flex-1 h-1 mx-2 {{ $transaction[0]['status'] == 'paid' ? 'bg-green-500' : 'bg-gray-300' }}"></div>
+                        <div class="flex-1 h-1 mx-2 {{ in_array($transaction[0]['status'], ['paid', 'berhasil']) ? 'bg-green-500' : 'bg-gray-300' }}"></div>
                         <div class="flex flex-col items-center">
-                            <div class="w-10 h-10 rounded-full {{ $transaction[0]['status'] == 'paid' ? 'bg-green-500' : ($transaction[0]['status'] == 'cancelled' ? 'bg-gray-300' : 'bg-yellow-500') }} flex items-center justify-center text-white">
-                                <i class="fas {{ $transaction[0]['status'] == 'paid' ? 'fa-check' : ($transaction[0]['status'] == 'cancelled' ? 'fa-times' : 'fa-clock') }}"></i>
+                            <div class="w-10 h-10 rounded-full {{ in_array($transaction[0]['status'], ['paid', 'berhasil']) ? 'bg-green-500' : ($transaction[0]['status'] == 'cancelled' ? 'bg-gray-300' : 'bg-yellow-500') }} flex items-center justify-center text-white">
+                                <i class="fas {{ in_array($transaction[0]['status'], ['paid', 'berhasil']) ? 'fa-check' : ($transaction[0]['status'] == 'cancelled' ? 'fa-times' : 'fa-clock') }}"></i>
                             </div>
-                            <span class="text-xs mt-2 text-gray-500">{{ $transaction[0]['status'] == 'cancelled' ? 'Dibatalkan' : ($transaction[0]['status'] == 'paid' ? 'Dibayar' : 'Menunggu Pembayaran') }}</span>
+                            <span class="text-xs mt-2 text-gray-500">{{ $transaction[0]['status'] == 'cancelled' ? 'Dibatalkan' : (in_array($transaction[0]['status'], ['paid', 'berhasil']) ? 'Dibayar' : 'Menunggu Pembayaran') }}</span>
                         </div>
-                        <div class="flex-1 h-1 mx-2 {{ $transaction[0]['status'] == 'paid' ? 'bg-green-500' : 'bg-gray-300' }}"></div>
+                        <div class="flex-1 h-1 mx-2 {{ in_array($transaction[0]['status'], ['paid', 'berhasil']) ? 'bg-green-500' : 'bg-gray-300' }}"></div>
                         <div class="flex flex-col items-center">
-                            <div class="w-10 h-10 rounded-full {{ $transaction[0]['status'] == 'paid' ? 'bg-green-500' : 'bg-gray-300' }} flex items-center justify-center text-white">
+                            <div class="w-10 h-10 rounded-full {{ in_array($transaction[0]['status'], ['paid', 'berhasil']) ? 'bg-green-500' : 'bg-gray-300' }} flex items-center justify-center text-white">
                                 <i class="fas fa-truck"></i>
                             </div>
-                            <span class="text-xs mt-2 text-gray-500">Dikirim</span>
+                            <span class="text-xs mt-2 text-gray-500">{{ in_array($transaction[0]['status'], ['paid', 'berhasil']) ? 'Dikirim' : 'Dikirim' }}</span>
                         </div>
-                        <div class="flex-1 h-1 mx-2 bg-gray-300"></div>
+                        <div class="flex-1 h-1 mx-2 {{ $transaction[0]['status'] == 'berhasil' ? 'bg-green-500' : 'bg-gray-300' }}"></div>
                         <div class="flex flex-col items-center">
-                            <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white">
+                            <div class="w-10 h-10 rounded-full {{ $transaction[0]['status'] == 'berhasil' ? 'bg-green-500' : 'bg-gray-300' }} flex items-center justify-center text-white">
                                 <i class="fas fa-check-double"></i>
                             </div>
                             <span class="text-xs mt-2 text-gray-500">Selesai</span>
@@ -90,8 +90,8 @@
             </div>
             <div class="bg-white rounded-xl shadow-md p-5">
                 <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 {{ $transaction[0]['status'] == 'pending' ? 'bg-yellow-100' : ($transaction[0]['status'] == 'paid' ? 'bg-green-100' : 'bg-red-100') }} rounded-lg flex items-center justify-center">
-                        <i class="fas {{ $transaction[0]['status'] == 'pending' ? 'fa-clock text-yellow-600' : ($transaction[0]['status'] == 'paid' ? 'fa-check-circle text-green-600' : 'fa-times-circle text-red-600') }}"></i>
+                    <div class="w-10 h-10 {{ $transaction[0]['status'] == 'pending' ? 'bg-yellow-100' : (in_array($transaction[0]['status'], ['paid','berhasil']) ? 'bg-green-100' : 'bg-red-100') }} rounded-lg flex items-center justify-center">
+                        <i class="fas {{ $transaction[0]['status'] == 'pending' ? 'fa-clock text-yellow-600' : (in_array($transaction[0]['status'], ['paid','berhasil']) ? 'fa-check-circle text-green-600' : 'fa-times-circle text-red-600') }}"></i>
                     </div>
                     <div>
                         <p class="text-xs text-gray-500 uppercase tracking-wide">Status Pesanan</p>
@@ -99,11 +99,13 @@
                             $statusColors = [
                                 'pending' => 'bg-yellow-100 text-yellow-800',
                                 'paid' => 'bg-green-100 text-green-800',
+                                'berhasil' => 'bg-green-100 text-green-800',
                                 'cancelled' => 'bg-red-100 text-red-800'
                             ];
                             $statusText = [
                                 'pending' => 'Menunggu Pembayaran',
                                 'paid' => 'Dibayar',
+                                'berhasil' => 'Berhasil',
                                 'cancelled' => 'Dibatalkan'
                             ];
                         @endphp
@@ -205,14 +207,14 @@
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 mb-1">Status Pengiriman</p>
-                        <p class="font-medium text-yellow-600 flex items-center gap-1">
-                            <i class="fas fa-spinner fa-pulse"></i>
-                            {{ $transaction[0]['status'] == 'paid' ? 'Sedang diproses' : 'Menunggu pembayaran' }}
+                        <p class="font-medium {{ $transaction[0]['status'] == 'cancelled' ? 'text-red-600' : (in_array($transaction[0]['status'], ['paid','berhasil']) ? 'text-green-600' : 'text-yellow-600') }} flex items-center gap-1">
+                            <i class="fas {{ $transaction[0]['status'] == 'cancelled' ? 'fa-times-circle' : (in_array($transaction[0]['status'], ['paid','berhasil']) ? 'fa-truck' : 'fa-spinner fa-pulse') }}"></i>
+                            {{ $transaction[0]['status'] == 'cancelled' ? 'Dibatalkan' : ($transaction[0]['status'] == 'berhasil' ? 'Terkirim' : ($transaction[0]['status'] == 'paid' ? 'Sedang diproses' : 'Menunggu pembayaran')) }}
                         </p>
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 mb-1">Estimasi Tiba</p>
-                        <p class="font-medium text-gray-800">{{ $transaction[0]['status'] == 'paid' ? date('d F Y', strtotime('+3 days')) : '-' }}</p>
+                        <p class="font-medium text-gray-800">{{ in_array($transaction[0]['status'], ['paid','berhasil']) ? date('d F Y', strtotime('+3 days')) : '-' }}</p>
                     </div>
                 </div>
             </div>
@@ -234,7 +236,7 @@
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 mb-1">Status Pembayaran</p>
-                        @if($transaction[0]['status'] == 'paid')
+                        @if(in_array($transaction[0]['status'], ['paid', 'berhasil']))
                             <p class="font-medium text-green-600 flex items-center gap-1">
                                 <i class="fas fa-check-circle"></i> Lunas
                             </p>

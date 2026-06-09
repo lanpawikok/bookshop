@@ -30,10 +30,11 @@
             $totalRevenue = array_sum(array_column($transactions, 'total_amount'));
             $pendingCount = count(array_filter($transactions, fn($t) => $t['status'] == 'pending'));
             $paidCount = count(array_filter($transactions, fn($t) => $t['status'] == 'paid'));
+            $berhasilCount = count(array_filter($transactions, fn($t) => $t['status'] == 'berhasil'));
             $cancelledCount = count(array_filter($transactions, fn($t) => $t['status'] == 'cancelled'));
         @endphp
         
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
             <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
@@ -70,11 +71,33 @@
             <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-gray-500 text-sm">Selesai / Batal</p>
-                        <p class="text-2xl font-bold text-gray-800">{{ $paidCount + $cancelledCount }}</p>
+                        <p class="text-gray-500 text-sm">Dibayar</p>
+                        <p class="text-2xl font-bold text-blue-600">{{ $paidCount }}</p>
                     </div>
-                    <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                        <i class="fas fa-check-circle text-purple-600"></i>
+                    <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-credit-card text-blue-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Berhasil</p>
+                        <p class="text-2xl font-bold text-emerald-600">{{ $berhasilCount }}</p>
+                    </div>
+                    <div class="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-flag-checkered text-emerald-600"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Dibatalkan</p>
+                        <p class="text-2xl font-bold text-red-600">{{ $cancelledCount }}</p>
+                    </div>
+                    <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-times-circle text-red-600"></i>
                     </div>
                 </div>
             </div>
@@ -93,6 +116,7 @@
                         <option value="all">Semua Status</option>
                         <option value="pending">Menunggu Pembayaran</option>
                         <option value="paid">Dibayar</option>
+                        <option value="berhasil">Berhasil</option>
                         <option value="cancelled">Dibatalkan</option>
                     </select>
                     <input type="date" id="dateFilter" class="px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:border-red-500">
@@ -148,17 +172,20 @@
                                 @php
                                     $statusColors = [
                                         'pending' => 'bg-yellow-100 text-yellow-800',
-                                        'paid' => 'bg-green-100 text-green-800',
+                                        'paid' => 'bg-blue-100 text-blue-800',
+                                        'berhasil' => 'bg-emerald-100 text-emerald-800',
                                         'cancelled' => 'bg-red-100 text-red-800'
                                     ];
                                     $statusText = [
                                         'pending' => 'Menunggu Pembayaran',
                                         'paid' => 'Dibayar',
+                                        'berhasil' => 'Berhasil',
                                         'cancelled' => 'Dibatalkan'
                                     ];
                                     $statusIcons = [
                                         'pending' => 'fa-clock',
-                                        'paid' => 'fa-check-circle',
+                                        'paid' => 'fa-credit-card',
+                                        'berhasil' => 'fa-flag-checkered',
                                         'cancelled' => 'fa-times-circle'
                                     ];
                                 @endphp
@@ -177,14 +204,20 @@
                                     
                                     @if($transaction['status'] == 'pending')
                                     <button onclick="updateStatus({{ $transaction['id'] }}, 'paid')" 
-                                            class="inline-flex items-center gap-1 px-3 py-1.5 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition text-sm">
-                                        <i class="fas fa-check-circle text-xs"></i>
+                                            class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition text-sm">
+                                        <i class="fas fa-credit-card text-xs"></i>
                                         <span>Bayar</span>
                                     </button>
                                     <button onclick="updateStatus({{ $transaction['id'] }}, 'cancelled')" 
                                             class="inline-flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition text-sm">
                                         <i class="fas fa-times-circle text-xs"></i>
                                         <span>Batal</span>
+                                    </button>
+                                    @elseif($transaction['status'] == 'paid')
+                                    <button onclick="updateStatus({{ $transaction['id'] }}, 'berhasil')" 
+                                            class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 transition text-sm">
+                                        <i class="fas fa-flag-checkered text-xs"></i>
+                                        <span>Berhasil</span>
                                     </button>
                                     @endif
                                 </div>
@@ -287,7 +320,11 @@ document.getElementById('exportPdf')?.addEventListener('click', () => {
 });
 
 function updateStatus(transactionId, status) {
-    const statusText = status === 'paid' ? 'dibayar' : 'dibatalkan';
+    let statusText = '';
+    if (status === 'paid') statusText = 'dibayar';
+    else if (status === 'berhasil') statusText = 'berhasil';
+    else if (status === 'cancelled') statusText = 'dibatalkan';
+    
     if (confirm(`Yakin ingin mengubah status transaksi ini menjadi ${statusText}?`)) {
         axios.put(`/api/transactions/${transactionId}/status`, { status: status })
             .then(response => {
@@ -300,7 +337,11 @@ function updateStatus(transactionId, status) {
             })
             .catch(error => {
                 console.error('Error:', error);
-                showNotification('Terjadi kesalahan', 'error');
+                let errorMsg = 'Terjadi kesalahan';
+                if (error.response) {
+                    errorMsg = error.response.data?.message || error.response.statusText;
+                }
+                showNotification(errorMsg, 'error');
             });
     }
 }

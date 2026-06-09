@@ -11,7 +11,7 @@
                         <i class="fas fa-history text-red-500 text-2xl"></i>
                         <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Riwayat Pesanan</h1>
                     </div>
-                    <p class="text-gray-500">Daftar semua transaksi belanja Anda</p>
+                    <p class="text-gray-500 text-sm">Daftar semua transaksi belanja Anda</p>
                 </div>
                 <div class="flex gap-3">
                     <a href="/#books" class="inline-flex items-center gap-2 bg-red-600 text-white px-5 py-2.5 rounded-xl hover:bg-red-700 transition shadow-md">
@@ -24,6 +24,7 @@
 
         <!-- Stats Cards -->
         @php
+            $user = session('user');
             $totalOrders = count($transactions);
             $totalSpent = array_sum(array_column($transactions, 'total_amount'));
             $pendingOrders = count(array_filter($transactions, fn($t) => $t['status'] == 'pending'));
@@ -140,16 +141,16 @@
                                     <i class="fas fa-eye"></i>
                                     <span>Detail Pesanan</span>
                                 </a>
-                                @if($transaction['status'] == 'pending')
+                                
+                                @php
+                                    $currentUser = session('user');
+                                @endphp
+                                
+                                @if($currentUser && in_array($currentUser['role'], ['admin', 'cashier']) && $transaction['status'] == 'pending')
                                 <button onclick="confirmPayment({{ $transaction['id'] }})" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm font-medium">
                                     <i class="fas fa-credit-card"></i>
                                     <span>Bayar Sekarang</span>
                                 </button>
-                                @elseif($transaction['status'] == 'paid')
-                                <a href="#" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium">
-                                    <i class="fas fa-download"></i>
-                                    <span>Invoice PDF</span>
-                                </a>
                                 @endif
                             </div>
                         </div>
@@ -200,7 +201,11 @@ function confirmPayment(transactionId) {
             })
             .catch(error => {
                 console.error('Error:', error);
-                showNotification('Terjadi kesalahan', 'error');
+                if (error.response?.status === 403) {
+                    showNotification('Anda tidak memiliki akses untuk mengubah status', 'error');
+                } else {
+                    showNotification('Terjadi kesalahan', 'error');
+                }
             });
     }
 }
@@ -210,7 +215,6 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         const filter = btn.dataset.filter;
         
-        // Update active button
         document.querySelectorAll('.filter-btn').forEach(b => {
             b.classList.remove('bg-red-600', 'text-white');
             b.classList.add('bg-gray-100', 'text-gray-700');
@@ -218,7 +222,6 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.classList.remove('bg-gray-100', 'text-gray-700');
         btn.classList.add('bg-red-600', 'text-white');
         
-        // Filter orders
         document.querySelectorAll('.order-card').forEach(card => {
             if (filter === 'all' || card.dataset.status === filter) {
                 card.style.display = 'block';

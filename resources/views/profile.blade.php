@@ -1,5 +1,11 @@
 @extends('layouts.app')
 
+@php
+    $user = session('user');
+    $profilePhoto = $user['profile_photo'] ?? session('profile_photo', '');
+    $coverPhoto = $user['cover_photo'] ?? session('cover_photo', '');
+@endphp
+
 @section('content')
 <div class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen py-8">
     <div class="container mx-auto px-4 max-w-4xl">
@@ -17,9 +23,6 @@
             <!-- Cover Photo / Header dengan Upload -->
             <div class="relative group">
                 <div class="h-48 bg-gradient-to-r from-red-600 to-red-800 relative overflow-hidden" id="coverContainer">
-                    @php
-                        $coverPhoto = session('cover_photo', '');
-                    @endphp
                     @if($coverPhoto && file_exists(public_path('uploads/covers/' . $coverPhoto)))
                         <img src="{{ asset('uploads/covers/' . $coverPhoto) }}" id="coverImage" class="w-full h-full object-cover">
                     @else
@@ -37,9 +40,6 @@
                 <div class="absolute -bottom-12 left-8">
                     <div class="relative group">
                         <div class="w-28 h-28 bg-white rounded-2xl flex items-center justify-center shadow-lg overflow-hidden border-4 border-white">
-                            @php
-                                $profilePhoto = session('profile_photo', '');
-                            @endphp
                             @if($profilePhoto && file_exists(public_path('uploads/profiles/' . $profilePhoto)))
                                 <img src="{{ asset('uploads/profiles/' . $profilePhoto) }}" id="profileImage" class="w-full h-full object-cover">
                             @else
@@ -78,7 +78,7 @@
                                 <i class="fas {{ $user['role'] == 'admin' ? 'fa-shield-alt' : ($user['role'] == 'cashier' ? 'fa-user-tie' : 'fa-user') }} mr-1"></i>
                                 {{ $roleLabels[$user['role']] ?? $user['role'] }}
                             </span>
-                            <span class="text-gray-400 text-xs">• Member sejak {{ date('M Y') }}</span>
+                            <span class="text-gray-400 text-xs">• Member sejak {{ date('M Y', strtotime($user['created_at'] ?? 'now')) }}</span>
                         </div>
                     </div>
                     <div class="flex gap-3">
@@ -270,9 +270,12 @@ async function uploadAvatar(input) {
                 reader.readAsDataURL(input.files[0]);
                 showNotification('Foto profil berhasil diupdate', 'success');
                 setTimeout(() => location.reload(), 1000);
+            } else {
+                showNotification(response.data.message || 'Gagal upload foto', 'error');
             }
         } catch (error) {
-            showNotification('Gagal upload foto', 'error');
+            console.error('Upload error:', error);
+            showNotification('Gagal upload foto: ' + (error.response?.data?.message || 'Unknown error'), 'error');
         }
     }
 }
@@ -298,9 +301,12 @@ async function uploadCover(input) {
                 };
                 reader.readAsDataURL(input.files[0]);
                 showNotification('Foto cover berhasil diupdate', 'success');
+            } else {
+                showNotification(response.data.message || 'Gagal upload cover', 'error');
             }
         } catch (error) {
-            showNotification('Gagal upload cover', 'error');
+            console.error('Upload error:', error);
+            showNotification('Gagal upload cover: ' + (error.response?.data?.message || 'Unknown error'), 'error');
         }
     }
 }

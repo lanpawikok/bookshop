@@ -75,11 +75,13 @@
                         $statusColors = [
                             'pending' => 'bg-yellow-100 text-yellow-800',
                             'paid' => 'bg-green-100 text-green-800',
+                            'berhasil' => 'bg-green-100 text-green-800',
                             'cancelled' => 'bg-red-100 text-red-800'
                         ];
                         $statusText = [
                             'pending' => 'Menunggu Pembayaran',
                             'paid' => 'Dibayar',
+                            'berhasil' => 'Berhasil',
                             'cancelled' => 'Dibatalkan'
                         ];
                     @endphp
@@ -99,6 +101,13 @@
                         <i class="fas fa-times-circle mr-2"></i> Batalkan
                     </button>
                 </div>
+                @elseif($transaction[0]['status'] == 'paid')
+                <div class="flex space-x-3">
+                    <button onclick="updateStatus({{ $transaction[0]['id'] }}, 'berhasil')" 
+                            class="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition">
+                        <i class="fas fa-flag-checkered mr-2"></i> Berhasil
+                    </button>
+                </div>
                 @endif
             </div>
         </div>
@@ -114,12 +123,12 @@
 
 <script>
 function updateStatus(transactionId, status) {
-    const statusText = status === 'paid' ? 'dibayar' : 'dibatalkan';
+    const statusText = status === 'paid' ? 'dibayar' : status === 'berhasil' ? 'berhasil' : 'dibatalkan';
     if (confirm(`Yakin ingin mengubah status transaksi ini menjadi ${statusText}?`)) {
         axios.put(`/api/transactions/${transactionId}/status`, { status: status })
             .then(response => {
                 if (response.data.success) {
-                    showNotification('Status transaksi berhasil diubah', 'success');
+                    showNotification(`Status transaksi berhasil diubah menjadi ${statusText}`, 'success');
                     setTimeout(() => location.reload(), 1000);
                 } else {
                     showNotification('Gagal mengubah status', 'error');
