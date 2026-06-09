@@ -1,0 +1,505 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Session;
+
+class ApiController extends Controller
+{
+    private $apiUrl = 'http://localhost:8000/api';
+
+    // ==================== AUTH ====================
+    public function login(Request $request)
+    {
+        try {
+            $response = Http::post($this->apiUrl . '/auth/login', [
+                'email' => $request->email,
+                'password' => $request->password
+            ]);
+            
+            if ($response->successful()) {
+                $data = $response->json();
+                Session::put('token', $data['token']);
+                Session::put('user', $data['user']);
+                return response()->json(['success' => true, 'redirect' => '/']);
+            }
+            
+            return response()->json(['success' => false, 'message' => 'Invalid credentials']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error: ' . $e->getMessage()]);
+        }
+    }
+
+    public function register(Request $request)
+    {
+        try {
+            $response = Http::post($this->apiUrl . '/auth/register', [
+                'name' => $request->name,
+                'email' => $request->email,
+                'password' => $request->password,
+                'role' => 'customer'
+            ]);
+            
+            if ($response->successful()) {
+                return response()->json(['success' => true, 'message' => 'Registration successful']);
+            }
+            
+            return response()->json(['success' => false, 'message' => 'Registration failed']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error']);
+        }
+    }
+
+    // ==================== BOOKS ====================
+    public function getBooks()
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->get($this->apiUrl . '/books');
+        return response()->json($response->json());
+    }
+
+    public function getBook($id)
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->get($this->apiUrl . '/books/' . $id);
+        return response()->json($response->json(), $response->status());
+    }
+
+    public function storeBook(Request $request)
+    {
+        $token = Session::get('token');
+        
+        if ($request->hasFile('cover_image')) {
+            $file = $request->file('cover_image');
+            $response = Http::withToken($token)
+                ->attach('cover_image', file_get_contents($file), $file->getClientOriginalName())
+                ->post($this->apiUrl . '/books', $request->except('cover_image'));
+        } else {
+            $response = Http::withToken($token)->post($this->apiUrl . '/books', $request->all());
+        }
+        
+        return response()->json($response->json(), $response->status());
+    }
+
+    public function updateBook(Request $request, $id)
+    {
+        $token = Session::get('token');
+        
+        if ($request->has('delete_cover') && $request->delete_cover == '1') {
+            $request->merge(['cover_image' => null]);
+        }
+        
+        if ($request->hasFile('cover_image')) {
+            $file = $request->file('cover_image');
+            $response = Http::withToken($token)
+                ->attach('cover_image', file_get_contents($file), $file->getClientOriginalName())
+                ->post($this->apiUrl . '/books/' . $id . '?_method=PUT', $request->except('cover_image', '_method'));
+        } else {
+            $response = Http::withToken($token)->put($this->apiUrl . '/books/' . $id, $request->except('_method', 'delete_cover'));
+        }
+        
+        return response()->json($response->json(), $response->status());
+    }
+
+    public function deleteBook($id)
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->delete($this->apiUrl . '/books/' . $id);
+        return response()->json($response->json(), $response->status());
+    }
+
+    // ==================== CATEGORIES ====================
+    public function getCategories()
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->get($this->apiUrl . '/categories');
+        return response()->json($response->json());
+    }
+
+    public function storeCategory(Request $request)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->post($this->apiUrl . '/categories', [
+                'name' => $request->name,
+                'description' => $request->description
+            ]);
+            
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error'], 500);
+        }
+    }
+
+    public function updateCategory(Request $request, $id)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->put($this->apiUrl . '/categories/' . $id, $request->all());
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error'], 500);
+        }
+    }
+
+    public function deleteCategory($id)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->delete($this->apiUrl . '/categories/' . $id);
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error'], 500);
+        }
+    }
+
+    // ==================== PUBLISHERS ====================
+    public function getPublishers()
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->get($this->apiUrl . '/publishers');
+        return response()->json($response->json());
+    }
+
+    public function storePublisher(Request $request)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->post($this->apiUrl . '/publishers', [
+                'name' => $request->name,
+                'address' => $request->address,
+                'phone' => $request->phone,
+                'email' => $request->email
+            ]);
+            
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error'], 500);
+        }
+    }
+
+    public function updatePublisher(Request $request, $id)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->put($this->apiUrl . '/publishers/' . $id, $request->all());
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error'], 500);
+        }
+    }
+
+    public function deletePublisher($id)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->delete($this->apiUrl . '/publishers/' . $id);
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error'], 500);
+        }
+    }
+
+    // ==================== CUSTOMERS ====================
+    public function getCustomers()
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->get($this->apiUrl . '/customers');
+        return response()->json($response->json());
+    }
+
+    public function storeCustomer(Request $request)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->post($this->apiUrl . '/customers', [
+                'name' => $request->name,
+                'email' => $request->email,
+                'phone' => $request->phone,
+                'address' => $request->address
+            ]);
+            
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function updateCustomer(Request $request, $id)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->put($this->apiUrl . '/customers/' . $id, $request->all());
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error'], 500);
+        }
+    }
+
+    public function deleteCustomer($id)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->delete($this->apiUrl . '/customers/' . $id);
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error'], 500);
+        }
+    }
+
+    // ==================== TRANSACTIONS ====================
+    public function storeTransaction(Request $request)
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->post($this->apiUrl . '/transactions', $request->all());
+        return response()->json($response->json(), $response->status());
+    }
+
+    public function getTransactions()
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->get($this->apiUrl . '/transactions');
+        return response()->json($response->json());
+    }
+
+    public function getTransaction($id)
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->get($this->apiUrl . '/transactions/' . $id);
+        return response()->json($response->json(), $response->status());
+    }
+
+    public function updateTransactionStatus(Request $request, $id)
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->put($this->apiUrl . '/transactions/' . $id . '/status', [
+                'status' => $request->status
+            ]);
+            
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Connection error: ' . $e->getMessage()], 500);
+        }
+    }
+
+    // ==================== DASHBOARD & CHART ====================
+    public function getDashboardStats()
+    {
+        $token = Session::get('token');
+        $response = Http::withToken($token)->get($this->apiUrl . '/dashboard/stats');
+        return response()->json($response->json());
+    }
+
+    public function getChartData()
+    {
+        $token = Session::get('token');
+        
+        try {
+            $response = Http::withToken($token)->get($this->apiUrl . '/transactions');
+            
+            if ($response->successful()) {
+                $transactions = $response->json()['data'] ?? [];
+                
+                // Kelompokkan transaksi per bulan
+                $monthlyData = [];
+                $monthlyCounts = [];
+                
+                foreach ($transactions as $transaction) {
+                    $monthName = date('M', strtotime($transaction['created_at']));
+                    $year = date('Y', strtotime($transaction['created_at']));
+                    $key = $year . '-' . $monthName;
+                    
+                    if (!isset($monthlyData[$key])) {
+                        $monthlyData[$key] = 0;
+                        $monthlyCounts[$key] = 0;
+                    }
+                    
+                    // Hanya transaksi yang statusnya paid untuk penjualan
+                    if ($transaction['status'] == 'paid') {
+                        $monthlyData[$key] += $transaction['total_amount'];
+                    }
+                    $monthlyCounts[$key] += 1;
+                }
+                
+                // Urutkan berdasarkan bulan
+                $monthsOrder = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                $labels = [];
+                $sales = [];
+                $counts = [];
+                
+                // Ambil 6 bulan terakhir
+                $currentMonth = (int)date('n');
+                for ($i = 5; $i >= 0; $i--) {
+                    $monthIndex = $currentMonth - $i;
+                    if ($monthIndex <= 0) $monthIndex += 12;
+                    $monthName = $monthsOrder[$monthIndex - 1];
+                    $year = date('Y');
+                    if ($monthIndex > $currentMonth) $year = date('Y', strtotime('-1 year'));
+                    $key = $year . '-' . $monthName;
+                    
+                    $labels[] = $monthName;
+                    $sales[] = $monthlyData[$key] ?? 0;
+                    $counts[] = $monthlyCounts[$key] ?? 0;
+                }
+                
+                return response()->json([
+                    'labels' => $labels,
+                    'data' => $sales,
+                    'counts' => $counts
+                ]);
+            }
+            
+            return response()->json([
+                'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+                'data' => [0, 0, 0, 0, 0, 0],
+                'counts' => [0, 0, 0, 0, 0, 0]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+                'data' => [0, 0, 0, 0, 0, 0],
+                'counts' => [0, 0, 0, 0, 0, 0]
+            ]);
+        }
+    }
+
+    // ==================== EXPORT ====================
+    public function exportExcel(Request $request)
+    {
+        $token = Session::get('token');
+        
+        $startDate = $request->get('start_date');
+        $endDate = $request->get('end_date');
+        $status = $request->get('status');
+        
+        $url = $this->apiUrl . '/export/excel';
+        $params = [];
+        if ($startDate) $params['start_date'] = $startDate;
+        if ($endDate) $params['end_date'] = $endDate;
+        if ($status && $status !== 'all') $params['status'] = $status;
+        
+        if (!empty($params)) {
+            $url .= '?' . http_build_query($params);
+        }
+        
+        try {
+            $response = Http::withToken($token)->get($url);
+            
+            if ($response->failed()) {
+                return response()->json(['success' => false, 'message' => 'Export failed'], 500);
+            }
+            
+            $content = $response->body();
+            $filename = 'transactions_' . date('Y-m-d_His') . '.csv';
+            
+            return response($content, 200)
+                ->header('Content-Type', 'text/csv')
+                ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $token = Session::get('token');
+        
+        $startDate = $request->get('start_date');
+        $endDate = $request->get('end_date');
+        $status = $request->get('status');
+        
+        $url = $this->apiUrl . '/export/pdf';
+        $params = [];
+        if ($startDate) $params['start_date'] = $startDate;
+        if ($endDate) $params['end_date'] = $endDate;
+        if ($status && $status !== 'all') $params['status'] = $status;
+        
+        if (!empty($params)) {
+            $url .= '?' . http_build_query($params);
+        }
+        
+        try {
+            $response = Http::withToken($token)->get($url);
+            
+            if ($response->failed()) {
+                return response()->json(['success' => false, 'message' => 'Export failed'], 500);
+            }
+            
+            $content = $response->body();
+            $filename = 'transactions_' . date('Y-m-d_His') . '.pdf';
+            
+            return response($content, 200)
+                ->header('Content-Type', 'application/pdf')
+                ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    // ==================== CART ====================
+    public function getCartCount()
+    {
+        $cart = Session::get('cart', []);
+        $cartCount = array_sum(array_column($cart, 'quantity'));
+        return response()->json(['count' => $cartCount]);
+    }
+
+    public function clearCart()
+    {
+        Session::forget('cart');
+        return response()->json(['success' => true, 'message' => 'Cart cleared']);
+    }
+
+    public function uploadAvatar(Request $request)
+{
+    $user = Session::get('user');
+    if (!$user) {
+        return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+    }
+    
+    if ($request->hasFile('avatar')) {
+        $file = $request->file('avatar');
+        $filename = time() . '_avatar_' . $user['id'] . '.' . $file->getClientOriginalExtension();
+        $path = $file->move(public_path('uploads/profiles'), $filename);
+        
+        Session::put('profile_photo', $filename);
+        
+        return response()->json(['success' => true, 'filename' => $filename]);
+    }
+    
+    return response()->json(['success' => false, 'message' => 'No file uploaded'], 400);
+}
+
+public function uploadCover(Request $request)
+{
+    $user = Session::get('user');
+    if (!$user) {
+        return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+    }
+    
+    if ($request->hasFile('cover')) {
+        $file = $request->file('cover');
+        $filename = time() . '_cover_' . $user['id'] . '.' . $file->getClientOriginalExtension();
+        $path = $file->move(public_path('uploads/covers'), $filename);
+        
+        Session::put('cover_photo', $filename);
+        
+        return response()->json(['success' => true, 'filename' => $filename]);
+    }
+    
+    return response()->json(['success' => false, 'message' => 'No file uploaded'], 400);
+}
+}
