@@ -45,22 +45,22 @@ class CartController extends Controller
             }
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu untuk menambahkan ke keranjang');
         }
-        
+
         $request->validate([
-            'book_id' => 'required|integer',
-            'quantity' => 'required|integer|min:1'
+            'book_id' => 'required|integer|min:1',
+            'quantity' => 'required|integer|min:1|max:100'
         ]);
-        
+
         try {
             $response = Http::get($this->apiUrl . '/public/books/' . $request->book_id);
             $book = $response->successful() ? ($response->json()['data'] ?? null) : null;
-            
+
             if (!$book) {
                 return redirect()->back()->with('error', 'Buku tidak ditemukan');
             }
-            
+
             $cart = Session::get('cart', []);
-            
+
             if (isset($cart[$request->book_id])) {
                 $cart[$request->book_id]['quantity'] += $request->quantity;
             } else {
@@ -72,16 +72,17 @@ class CartController extends Controller
                     'cover_image' => $book['cover_image'] ?? null
                 ];
             }
-            
+
             Session::put('cart', $cart);
-            
+
             if ($request->ajax()) {
                 $cartCount = array_sum(array_column($cart, 'quantity'));
                 return response()->json(['success' => true, 'message' => 'Buku ditambahkan ke keranjang', 'cartCount' => $cartCount]);
             }
-            
+
             return redirect()->route('cart.index')->with('success', 'Buku ditambahkan ke keranjang');
         } catch (\Exception $e) {
+            \Log::error('Add to cart error', ['error' => $e->getMessage()]);
             return redirect()->back()->with('error', 'Gagal menambahkan ke keranjang');
         }
     }

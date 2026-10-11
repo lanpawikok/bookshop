@@ -30,20 +30,27 @@ class AuthController extends Controller
 
             if ($response->successful()) {
                 $data = $response->json();
+
+                // Regenerate session to prevent session fixation
+                Session::regenerate();
+
                 Session::put('token', $data['token']);
                 Session::put('user', $data['user']);
-                
+                // Set token expiry to 24 hours from now
+                Session::put('token_expiry', now()->addHours(24)->timestamp);
+
                 // Redirect berdasarkan role
                 if ($data['user']['role'] == 'customer') {
                     return redirect()->route('home')->with('success', 'Login berhasil!');
                 } else {
-                    return redirect()->route('admin.dashboard')->with('success', 'Login berhasil!');
+                    return redirect()->route('dashboard')->with('success', 'Login berhasil!');
                 }
             }
-            
+
             return back()->with('error', 'Email atau password salah');
         } catch (\Exception $e) {
-            return back()->with('error', 'Koneksi ke server gagal');
+            \Log::error('Auth login error', ['error' => $e->getMessage()]);
+            return back()->with('error', 'Server error');
         }
     }
 
@@ -71,10 +78,11 @@ class AuthController extends Controller
             if ($response->successful()) {
                 return redirect()->route('login')->with('success', 'Registrasi berhasil! Silakan login.');
             }
-            
+
             return back()->with('error', 'Registrasi gagal');
         } catch (\Exception $e) {
-            return back()->with('error', 'Koneksi ke server gagal');
+            \Log::error('Auth register error', ['error' => $e->getMessage()]);
+            return back()->with('error', 'Server error');
         }
     }
 

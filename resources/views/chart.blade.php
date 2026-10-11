@@ -278,8 +278,8 @@ function displayRecentTransactions() {
         return;
     }
     
-    const statusColors = { pending: 'bg-yellow-100 text-yellow-800', paid: 'bg-green-100 text-green-800', cancelled: 'bg-red-100 text-red-800' };
-    const statusText = { pending: 'Menunggu', paid: 'Dibayar', cancelled: 'Batal' };
+    const statusColors = { pending: 'bg-yellow-100 text-yellow-800', paid: 'bg-green-100 text-green-800', berhasil: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-red-100 text-red-800' };
+    const statusText = { pending: 'Menunggu', paid: 'Dibayar', berhasil: 'Berhasil', cancelled: 'Batal' };
     
     tbody.innerHTML = recent.map(t => `
         <tr class="hover:bg-gray-50 transition">
@@ -325,8 +325,8 @@ function displayMonthlyTransactions() {
     
     filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     
-    const statusColors = { pending: 'bg-yellow-100 text-yellow-800', paid: 'bg-green-100 text-green-800', cancelled: 'bg-red-100 text-red-800' };
-    const statusText = { pending: 'Menunggu', paid: 'Dibayar', cancelled: 'Batal' };
+    const statusColors = { pending: 'bg-yellow-100 text-yellow-800', paid: 'bg-green-100 text-green-800', berhasil: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-red-100 text-red-800' };
+    const statusText = { pending: 'Menunggu', paid: 'Dibayar', berhasil: 'Berhasil', cancelled: 'Batal' };
     
     tbody.innerHTML = filtered.map(t => `
         <tr class="hover:bg-gray-50 transition">

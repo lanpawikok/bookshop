@@ -322,7 +322,7 @@ async function loadStats() {
             
             const totalOrders = userTransactions.length;
             const totalSpending = userTransactions
-                .filter(t => t.status === 'paid')
+                .filter(t => ['paid', 'berhasil'].includes(t.status))
                 .reduce((sum, t) => sum + (t.total_amount || 0), 0);
             
             document.getElementById('totalOrders').textContent = totalOrders;
@@ -352,9 +352,9 @@ async function loadRecentActivities() {
                 return;
             }
             
-            const statusText = { pending: 'Menunggu Pembayaran', paid: 'Dibayar', cancelled: 'Dibatalkan' };
-            const statusIcons = { pending: 'fa-clock', paid: 'fa-check-circle', cancelled: 'fa-times-circle' };
-            const statusColors = { pending: 'text-yellow-600', paid: 'text-green-600', cancelled: 'text-red-600' };
+            const statusText = { pending: 'Menunggu Pembayaran', paid: 'Dibayar', berhasil: 'Berhasil', cancelled: 'Dibatalkan' };
+            const statusIcons = { pending: 'fa-clock', paid: 'fa-check-circle', berhasil: 'fa-flag-checkered', cancelled: 'fa-times-circle' };
+            const statusColors = { pending: 'text-yellow-600', paid: 'text-green-600', berhasil: 'text-emerald-600', cancelled: 'text-red-600' };
             
             container.innerHTML = recent.map(t => `
                 <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">

@@ -28,7 +28,7 @@
             $totalOrders = count($transactions);
             $totalSpent = array_sum(array_column($transactions, 'total_amount'));
             $pendingOrders = count(array_filter($transactions, fn($t) => $t['status'] == 'pending'));
-            $completedOrders = count(array_filter($transactions, fn($t) => $t['status'] == 'paid'));
+            $completedOrders = count(array_filter($transactions, fn($t) => in_array($t['status'], ['paid', 'berhasil'], true)));
         @endphp
         
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -83,6 +83,7 @@
             <button class="filter-btn active px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white shadow-sm" data-filter="all">Semua</button>
             <button class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition" data-filter="pending">Menunggu Pembayaran</button>
             <button class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition" data-filter="paid">Dibayar</button>
+            <button class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition" data-filter="berhasil">Berhasil</button>
             <button class="filter-btn px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition" data-filter="cancelled">Dibatalkan</button>
         </div>
 
@@ -107,16 +108,19 @@
                                     $statusColors = [
                                         'pending' => 'bg-yellow-100 text-yellow-800',
                                         'paid' => 'bg-green-100 text-green-800',
+                                        'berhasil' => 'bg-emerald-100 text-emerald-800',
                                         'cancelled' => 'bg-red-100 text-red-800'
                                     ];
                                     $statusText = [
                                         'pending' => 'Menunggu Pembayaran',
                                         'paid' => 'Dibayar',
+                                        'berhasil' => 'Berhasil',
                                         'cancelled' => 'Dibatalkan'
                                     ];
                                     $statusIcons = [
                                         'pending' => 'fa-clock',
                                         'paid' => 'fa-check-circle',
+                                        'berhasil' => 'fa-flag-checkered',
                                         'cancelled' => 'fa-times-circle'
                                     ];
                                 @endphp

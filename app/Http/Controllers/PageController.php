@@ -15,30 +15,30 @@ class PageController extends Controller
     {
         $user = Session::get('user');
         $token = Session::get('token');
-        
-        if (!$user || !$token) {
+
+        if (!$user || !$token || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu');
         }
-        
+
         try {
             $booksResponse = Http::withToken($token)->get($this->apiUrl . '/books');
             $transactionsResponse = Http::withToken($token)->get($this->apiUrl . '/transactions');
             $customersResponse = Http::withToken($token)->get($this->apiUrl . '/customers');
-            
+
             $books = $booksResponse->successful() ? ($booksResponse->json()['data'] ?? []) : [];
             $transactions = $transactionsResponse->successful() ? ($transactionsResponse->json()['data'] ?? []) : [];
             $customers = $customersResponse->successful() ? ($customersResponse->json()['data'] ?? []) : [];
-            
+
             $totalBooks = count($books);
             $totalTransactions = count($transactions);
             $totalCustomers = count($customers);
-            
+
         } catch (\Exception $e) {
             $totalBooks = 0;
             $totalTransactions = 0;
             $totalCustomers = 0;
         }
-        
+
         return view('dashboard', [
             'totalBooks' => $totalBooks,
             'totalTransactions' => $totalTransactions,
@@ -71,15 +71,15 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         try {
             $response = Http::withToken($token)->get($this->apiUrl . '/books');
             $books = $response->successful() ? ($response->json()['data'] ?? []) : [];
-            
+
             return view('books.index', [
                 'books' => $books,
                 'user' => $user
@@ -96,18 +96,18 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         try {
             $categoriesResponse = Http::withToken($token)->get($this->apiUrl . '/categories');
             $publishersResponse = Http::withToken($token)->get($this->apiUrl . '/publishers');
-            
+
             $categories = $categoriesResponse->successful() ? ($categoriesResponse->json()['data'] ?? []) : [];
             $publishers = $publishersResponse->successful() ? ($publishersResponse->json()['data'] ?? []) : [];
-            
+
             return view('books.form', [
                 'categories' => $categories,
                 'publishers' => $publishers,
@@ -128,20 +128,20 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         try {
             $bookResponse = Http::withToken($token)->get($this->apiUrl . '/books/' . $id);
             $categoriesResponse = Http::withToken($token)->get($this->apiUrl . '/categories');
             $publishersResponse = Http::withToken($token)->get($this->apiUrl . '/publishers');
-            
+
             $book = $bookResponse->successful() ? ($bookResponse->json()['data'] ?? []) : [];
             $categories = $categoriesResponse->successful() ? ($categoriesResponse->json()['data'] ?? []) : [];
             $publishers = $publishersResponse->successful() ? ($publishersResponse->json()['data'] ?? []) : [];
-            
+
             return view('books.form', [
                 'book' => $book,
                 'categories' => $categories,
@@ -158,15 +158,15 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         try {
             $response = Http::withToken($token)->get($this->apiUrl . '/categories');
             $categories = $response->successful() ? ($response->json()['data'] ?? []) : [];
-            
+
             return view('admin.categories.index', [
                 'categories' => $categories,
                 'user' => $user
@@ -183,11 +183,11 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         return view('admin.categories.form', [
             'category' => null,
             'user' => $user
@@ -198,19 +198,19 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         try {
             $response = Http::withToken($token)->get($this->apiUrl . '/categories/' . $id);
             $category = $response->successful() ? ($response->json()['data'] ?? []) : null;
-            
+
             if (!$category) {
                 return redirect()->route('categories.index')->with('error', 'Category not found');
             }
-            
+
             return view('admin.categories.form', [
                 'category' => $category,
                 'user' => $user
@@ -225,15 +225,15 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         try {
             $response = Http::withToken($token)->get($this->apiUrl . '/publishers');
             $publishers = $response->successful() ? ($response->json()['data'] ?? []) : [];
-            
+
             return view('admin.publishers.index', [
                 'publishers' => $publishers,
                 'user' => $user
@@ -250,11 +250,11 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         return view('admin.publishers.form', [
             'publisher' => null,
             'user' => $user
@@ -265,19 +265,19 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         try {
             $response = Http::withToken($token)->get($this->apiUrl . '/publishers/' . $id);
             $publisher = $response->successful() ? ($response->json()['data'] ?? []) : null;
-            
+
             if (!$publisher) {
                 return redirect()->route('publishers.index')->with('error', 'Publisher not found');
             }
-            
+
             return view('admin.publishers.form', [
                 'publisher' => $publisher,
                 'user' => $user
@@ -292,15 +292,15 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         try {
             $response = Http::withToken($token)->get($this->apiUrl . '/transactions');
             $transactions = $response->successful() ? ($response->json()['data'] ?? []) : [];
-            
+
             return view('transactions.index', [
                 'transactions' => $transactions,
                 'user' => $user
@@ -317,18 +317,18 @@ class PageController extends Controller
     {
         $token = Session::get('token');
         $user = Session::get('user');
-        
-        if (!$token || !$user) {
+
+        if (!$token || !$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         try {
             $booksResponse = Http::withToken($token)->get($this->apiUrl . '/books');
             $customersResponse = Http::withToken($token)->get($this->apiUrl . '/customers');
-            
+
             $books = $booksResponse->successful() ? ($booksResponse->json()['data'] ?? []) : [];
             $customers = $customersResponse->successful() ? ($customersResponse->json()['data'] ?? []) : [];
-            
+
             return view('transactions.create', [
                 'books' => $books,
                 'customers' => $customers,
@@ -373,22 +373,22 @@ class PageController extends Controller
     public function export()
     {
         $user = Session::get('user');
-        
-        if (!$user) {
+
+        if (!$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         return view('export', ['user' => $user]);
     }
 
     public function chart()
     {
         $user = Session::get('user');
-        
-        if (!$user) {
+
+        if (!$user || !in_array($user['role'], ['admin', 'cashier'])) {
             return redirect()->route('login');
         }
-        
+
         return view('chart', ['user' => $user]);
     }
 

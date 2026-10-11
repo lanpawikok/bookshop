@@ -66,56 +66,64 @@ Route::prefix('admin')->middleware(['web'])->group(function () {
 
 // ==================== API ENDPOINTS ====================
 Route::prefix('api')->group(function () {
-    // Auth
-    Route::post('/login', [ApiController::class, 'login']);
-    Route::post('/register', [ApiController::class, 'register']);
+    // Auth (rate limited: 5 attempts per minute)
+    Route::post('/login', [ApiController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/register', [ApiController::class, 'register'])->middleware('throttle:5,1');
     Route::get('/check-login', function() {
         $user = session('user');
         return response()->json(['logged_in' => !empty($user)]);
     });
-    
-    // Upload routes (pindahkan ke sini, BUKAN di admin)
-    Route::post('/upload-avatar', [ApiController::class, 'uploadAvatar']);
-    Route::post('/upload-cover', [ApiController::class, 'uploadCover']);
-    
-    // Books
-    Route::get('/books', [ApiController::class, 'getBooks']);
-    Route::post('/books', [ApiController::class, 'storeBook']);
-    Route::put('/books/{id}', [ApiController::class, 'updateBook']);
-    Route::delete('/books/{id}', [ApiController::class, 'deleteBook']);
-    
-    // Categories
-    Route::get('/categories', [ApiController::class, 'getCategories']);
-    Route::post('/categories', [ApiController::class, 'storeCategory']);
-    Route::put('/categories/{id}', [ApiController::class, 'updateCategory']);
-    Route::delete('/categories/{id}', [ApiController::class, 'deleteCategory']);
-    
-    // Publishers
-    Route::get('/publishers', [ApiController::class, 'getPublishers']);
-    Route::post('/publishers', [ApiController::class, 'storePublisher']);
-    Route::put('/publishers/{id}', [ApiController::class, 'updatePublisher']);
-    Route::delete('/publishers/{id}', [ApiController::class, 'deletePublisher']);
-    
-    // Customers
-    Route::get('/customers', [ApiController::class, 'getCustomers']);
-    Route::post('/customers', [ApiController::class, 'storeCustomer']);
-    Route::put('/customers/{id}', [ApiController::class, 'updateCustomer']);
-    Route::delete('/customers/{id}', [ApiController::class, 'deleteCustomer']);
-    
-    // Transactions
-    Route::post('/transactions', [ApiController::class, 'storeTransaction']);
-    Route::get('/transactions', [ApiController::class, 'getTransactions']);
-    Route::get('/transactions/{id}', [ApiController::class, 'getTransaction']);
-    Route::put('/transactions/{id}/status', [ApiController::class, 'updateTransactionStatus']);
-    
-    // Dashboard & Chart
-    Route::get('/dashboard/stats', [ApiController::class, 'getDashboardStats']);
-    Route::get('/chart/sales', [ApiController::class, 'getChartData']);
-    
-    // Export
-    Route::get('/export-excel', [ApiController::class, 'exportExcel'])->name('api.export.excel');
-    Route::get('/export-pdf', [ApiController::class, 'exportPdf'])->name('api.export.pdf');
-    Route::get('/export/transactions', [ApiController::class, 'exportTransactions']);
+
+    // Public routes (no auth required)
+    Route::get('/public/books', [ApiController::class, 'getBooks']);
+    Route::get('/public/books/{id}', [ApiController::class, 'getBook']);
+    Route::get('/public/categories', [ApiController::class, 'getCategories']);
+
+    // Protected routes (require authentication)
+    Route::middleware('api.authorize')->group(function () {
+        // Upload routes
+        Route::post('/upload-avatar', [ApiController::class, 'uploadAvatar']);
+        Route::post('/upload-cover', [ApiController::class, 'uploadCover']);
+
+        // Books (admin/cashier)
+        Route::post('/books', [ApiController::class, 'storeBook'])->middleware('api.authorize:admin,cashier');
+        Route::put('/books/{id}', [ApiController::class, 'updateBook'])->middleware('api.authorize:admin,cashier');
+        Route::delete('/books/{id}', [ApiController::class, 'deleteBook'])->middleware('api.authorize:admin,cashier');
+        Route::get('/books', [ApiController::class, 'getBooks']);
+
+        // Categories (admin/cashier)
+        Route::get('/categories', [ApiController::class, 'getCategories']);
+        Route::post('/categories', [ApiController::class, 'storeCategory'])->middleware('api.authorize:admin,cashier');
+        Route::put('/categories/{id}', [ApiController::class, 'updateCategory'])->middleware('api.authorize:admin,cashier');
+        Route::delete('/categories/{id}', [ApiController::class, 'deleteCategory'])->middleware('api.authorize:admin,cashier');
+
+        // Publishers (admin/cashier)
+        Route::get('/publishers', [ApiController::class, 'getPublishers']);
+        Route::post('/publishers', [ApiController::class, 'storePublisher'])->middleware('api.authorize:admin,cashier');
+        Route::put('/publishers/{id}', [ApiController::class, 'updatePublisher'])->middleware('api.authorize:admin,cashier');
+        Route::delete('/publishers/{id}', [ApiController::class, 'deletePublisher'])->middleware('api.authorize:admin,cashier');
+
+        // Customers (admin/cashier)
+        Route::get('/customers', [ApiController::class, 'getCustomers'])->middleware('api.authorize:admin,cashier');
+        Route::post('/customers', [ApiController::class, 'storeCustomer'])->middleware('api.authorize:admin,cashier');
+        Route::put('/customers/{id}', [ApiController::class, 'updateCustomer'])->middleware('api.authorize:admin,cashier');
+        Route::delete('/customers/{id}', [ApiController::class, 'deleteCustomer'])->middleware('api.authorize:admin,cashier');
+
+        // Transactions
+        Route::post('/transactions', [ApiController::class, 'storeTransaction']);
+        Route::get('/transactions', [ApiController::class, 'getTransactions']);
+        Route::get('/transactions/{id}', [ApiController::class, 'getTransaction']);
+        Route::put('/transactions/{id}/status', [ApiController::class, 'updateTransactionStatus'])->middleware('api.authorize:admin,cashier');
+
+        // Dashboard & Chart (admin/cashier)
+        Route::get('/dashboard/stats', [ApiController::class, 'getDashboardStats'])->middleware('api.authorize:admin,cashier');
+        Route::get('/chart/sales', [ApiController::class, 'getChartData'])->middleware('api.authorize:admin,cashier');
+
+        // Export (admin/cashier)
+        Route::get('/export-excel', [ApiController::class, 'exportExcel'])->middleware('throttle:20,1', 'api.authorize:admin,cashier')->name('api.export.excel');
+        Route::get('/export-pdf', [ApiController::class, 'exportPdf'])->middleware('throttle:20,1', 'api.authorize:admin,cashier')->name('api.export.pdf');
+        Route::get('/export/transactions', [ApiController::class, 'exportTransactions'])->middleware('throttle:20,1', 'api.authorize:admin,cashier');
+    });
 });
 
 // ==================== FALLBACK ROUTE ====================

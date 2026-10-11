@@ -123,6 +123,7 @@
                     <option value="all">Semua Status</option>
                     <option value="pending">Menunggu Pembayaran</option>
                     <option value="paid">Dibayar</option>
+                    <option value="berhasil">Berhasil</option>
                     <option value="cancelled">Dibatalkan</option>
                 </select>
             </div>
@@ -140,7 +141,7 @@ async function fetchStats() {
             document.getElementById('totalTransactions').textContent = transactions.length;
             
             const totalRevenue = transactions
-                .filter(t => t.status === 'paid')
+                .filter(t => ['paid', 'berhasil'].includes(t.status))
                 .reduce((sum, t) => sum + (t.total_amount || 0), 0);
             document.getElementById('totalRevenue').textContent = `Rp ${new Intl.NumberFormat('id-ID').format(totalRevenue)}`;
         }

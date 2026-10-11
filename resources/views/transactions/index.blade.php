@@ -29,9 +29,10 @@
                     <td class="px-6 py-4">
                         <span class="px-2 py-1 text-xs rounded-full 
                             @if($transaction['status'] == 'paid') bg-green-100 text-green-800
+                            @elseif($transaction['status'] == 'berhasil') bg-emerald-100 text-emerald-800
                             @elseif($transaction['status'] == 'pending') bg-yellow-100 text-yellow-800
                             @else bg-red-100 text-red-800 @endif">
-                            {{ ucfirst($transaction['status']) }}
+                            {{ $transaction['status'] == 'berhasil' ? 'Berhasil' : ucfirst($transaction['status']) }}
                         </span>
                     </td>
                     <td class="px-6 py-4">{{ date('d M Y', strtotime($transaction['created_at'])) }}</td>
