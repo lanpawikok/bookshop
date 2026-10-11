@@ -85,6 +85,10 @@ Route::prefix('api')->group(function () {
         Route::post('/upload-avatar', [ApiController::class, 'uploadAvatar']);
         Route::post('/upload-cover', [ApiController::class, 'uploadCover']);
 
+        // Profile
+        Route::put('/profile/update', [ApiController::class, 'updateProfile']);
+        Route::put('/profile/change-password', [ApiController::class, 'changePassword']);
+
         // Books (admin/cashier)
         Route::post('/books', [ApiController::class, 'storeBook'])->middleware('api.authorize:admin,cashier');
         Route::put('/books/{id}', [ApiController::class, 'updateBook'])->middleware('api.authorize:admin,cashier');

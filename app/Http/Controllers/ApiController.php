@@ -565,8 +565,98 @@ class ApiController extends Controller
         return response()->json(['success' => true, 'message' => 'Cart cleared']);
     }
 
+    // ==================== PROFILE ====================
+    public function updateProfile(Request $request)
+    {
+        $user = Session::get('user');
+        $token = Session::get('token');
+
+        if (!$user || !$token) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        // Validate input
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:500'
+        ]);
+
+        try {
+            $response = Http::withToken($token)->put($this->apiUrl . '/user/profile', [
+                'name' => $request->name,
+                'email' => $request->email,
+                'phone' => $request->phone,
+                'address' => $request->address
+            ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+
+                // Update session with new user data
+                $user['name'] = $request->name;
+                $user['email'] = $request->email;
+                $user['phone'] = $request->phone;
+                $user['address'] = $request->address;
+
+                Session::put('user', $user);
+
+                return response()->json(['success' => true, 'message' => 'Profil berhasil diperbarui']);
+            }
+
+            \Log::error('Profile update failed', ['response' => $response->body()]);
+            return response()->json(['success' => false, 'message' => 'Gagal memperbarui profil'], 500);
+        } catch (\Exception $e) {
+            \Log::error('Profile update error', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'Server error'], 500);
+        }
+    }
+
+    public function changePassword(Request $request)
+    {
+        $user = Session::get('user');
+        $token = Session::get('token');
+
+        if (!$user || !$token) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        // Validate input
+        $request->validate([
+            'old_password' => 'required|string|min:6',
+            'new_password' => 'required|string|min:6|different:old_password'
+        ]);
+
+        try {
+            // Call backend API to change password
+            $response = Http::withToken($token)->put($this->apiUrl . '/user/change-password', [
+                'old_password' => $request->old_password,
+                'new_password' => $request->new_password
+            ]);
+
+            if ($response->successful()) {
+                return response()->json(['success' => true, 'message' => 'Password berhasil diubah']);
+            }
+
+            // Check if password lama salah
+            $responseData = $response->json();
+            if ($response->status() === 401 || $response->status() === 422) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $responseData['message'] ?? 'Password lama tidak sesuai'
+                ], $response->status());
+            }
+
+            \Log::error('Password change failed', ['response' => $response->body()]);
+            return response()->json(['success' => false, 'message' => 'Gagal mengubah password'], 500);
+        } catch (\Exception $e) {
+            \Log::error('Password change error', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'Server error'], 500);
+        }
+    }
+
     // ==================== UPLOAD AVATAR & COVER ====================
-    public function uploadAvatar(Request $request)
     {
         $user = Session::get('user');
         $token = Session::get('token');

@@ -381,19 +381,304 @@ async function loadRecentActivities() {
 }
 
 function editProfile() {
-    showNotification('Fitur edit profil sedang dalam pengembangan', 'info');
+    const user = {
+        name: "{{ $user['name'] ?? '' }}",
+        email: "{{ $user['email'] ?? '' }}",
+        phone: "{{ $user['phone'] ?? '' }}",
+        address: "{{ $user['address'] ?? '' }}"
+    };
+
+    const modal = `
+    <div id="editProfileModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full">
+            <div class="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold text-gray-800">Edit Profil</h2>
+                <button onclick="document.getElementById('editProfileModal').remove()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <form id="editProfileForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap</label>
+                    <input type="text" name="name" value="${user.name}" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                    <input type="email" name="email" value="${user.email}" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nomor Telepon</label>
+                    <input type="text" name="phone" value="${user.phone}" placeholder="+62..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Alamat</label>
+                    <textarea name="address" rows="3" placeholder="Jl. Contoh No. 123..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 resize-none">${user.address}</textarea>
+                </div>
+
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="document.getElementById('editProfileModal').remove()" class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition font-medium">
+                        Batal
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', modal);
+
+    document.getElementById('editProfileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+
+        showNotification('Menyimpan perubahan profil...', 'info');
+
+        try {
+            const response = await axios.put('/api/profile/update', {
+                name: formData.get('name'),
+                email: formData.get('email'),
+                phone: formData.get('phone'),
+                address: formData.get('address')
+            });
+
+            if (response.data.success) {
+                showNotification('Profil berhasil diperbarui', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showNotification(response.data.message || 'Gagal memperbarui profil', 'error');
+            }
+        } catch (error) {
+            console.error('Update error:', error);
+            showNotification('Gagal memperbarui profil: ' + (error.response?.data?.message || 'Unknown error'), 'error');
+        }
+    });
 }
 
 function changePassword() {
-    showNotification('Fitur ganti password sedang dalam pengembangan', 'info');
+    const modal = `
+    <div id="changePasswordModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full">
+            <div class="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold text-gray-800">Ganti Password</h2>
+                <button onclick="document.getElementById('changePasswordModal').remove()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <form id="changePasswordForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password Lama</label>
+                    <div class="relative">
+                        <input type="password" name="old_password" id="oldPasswordInput" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                        <button type="button" onclick="togglePassword('oldPasswordInput')" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password Baru</label>
+                    <div class="relative">
+                        <input type="password" name="new_password" id="newPasswordInput" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" required minlength="6">
+                        <button type="button" onclick="togglePassword('newPasswordInput')" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1">Minimal 6 karakter</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Konfirmasi Password Baru</label>
+                    <div class="relative">
+                        <input type="password" name="confirm_password" id="confirmPasswordInput" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" required minlength="6">
+                        <button type="button" onclick="togglePassword('confirmPasswordInput')" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="document.getElementById('changePasswordModal').remove()" class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition font-medium">
+                        Batal
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium">
+                        Ubah Password
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', modal);
+    document.getElementById('oldPasswordInput').focus();
+
+    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const newPassword = document.getElementById('newPasswordInput').value;
+        const confirmPassword = document.getElementById('confirmPasswordInput').value;
+
+        if (newPassword !== confirmPassword) {
+            showNotification('Password baru tidak cocok', 'error');
+            return;
+        }
+
+        const formData = new FormData(e.target);
+
+        showNotification('Mengubah password...', 'info');
+
+        try {
+            const response = await axios.put('/api/profile/change-password', {
+                old_password: formData.get('old_password'),
+                new_password: formData.get('new_password')
+            });
+
+            if (response.data.success) {
+                showNotification('Password berhasil diubah', 'success');
+                document.getElementById('changePasswordModal').remove();
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showNotification(response.data.message || 'Gagal mengubah password', 'error');
+            }
+        } catch (error) {
+            console.error('Change password error:', error);
+            showNotification(error.response?.data?.message || 'Gagal mengubah password', 'error');
+        }
+    });
+}
+
+function togglePassword(inputId) {
+    const input = document.getElementById(inputId);
+    input.type = input.type === 'password' ? 'text' : 'password';
 }
 
 function addPhone() {
-    showNotification('Fitur tambah nomor telepon sedang dalam pengembangan', 'info');
+    const modal = `
+    <div id="addPhoneModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full">
+            <div class="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold text-gray-800">Tambah Nomor Telepon</h2>
+                <button onclick="document.getElementById('addPhoneModal').remove()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <form id="addPhoneForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nomor Telepon</label>
+                    <input type="text" name="phone" id="phoneInput" placeholder="+62 812 3456 7890" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                    <p class="text-xs text-gray-400 mt-1">Format: +62 xxx xxxx xxxx</p>
+                </div>
+
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="document.getElementById('addPhoneModal').remove()" class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition font-medium">
+                        Batal
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', modal);
+    document.getElementById('phoneInput').focus();
+
+    document.getElementById('addPhoneForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const phone = document.getElementById('phoneInput').value;
+
+        showNotification('Menyimpan nomor telepon...', 'info');
+
+        try {
+            const response = await axios.put('/api/profile/update', {
+                name: "{{ $user['name'] ?? '' }}",
+                email: "{{ $user['email'] ?? '' }}",
+                phone: phone,
+                address: "{{ $user['address'] ?? '' }}"
+            });
+
+            if (response.data.success) {
+                showNotification('Nomor telepon berhasil ditambahkan', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showNotification(response.data.message || 'Gagal menambahkan nomor telepon', 'error');
+            }
+        } catch (error) {
+            console.error('Update error:', error);
+            showNotification('Gagal menambahkan nomor telepon', 'error');
+        }
+    });
 }
 
 function addAddress() {
-    showNotification('Fitur tambah alamat sedang dalam pengembangan', 'info');
+    const modal = `
+    <div id="addAddressModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full">
+            <div class="border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold text-gray-800">Tambah Alamat</h2>
+                <button onclick="document.getElementById('addAddressModal').remove()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <form id="addAddressForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Alamat Lengkap</label>
+                    <textarea name="address" id="addressInput" rows="4" placeholder="Jl. Contoh No. 123, Kelurahan, Kecamatan, Kota" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 resize-none" required></textarea>
+                </div>
+
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="document.getElementById('addAddressModal').remove()" class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition font-medium">
+                        Batal
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', modal);
+    document.getElementById('addressInput').focus();
+
+    document.getElementById('addAddressForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const address = document.getElementById('addressInput').value;
+
+        showNotification('Menyimpan alamat...', 'info');
+
+        try {
+            const response = await axios.put('/api/profile/update', {
+                name: "{{ $user['name'] ?? '' }}",
+                email: "{{ $user['email'] ?? '' }}",
+                phone: "{{ $user['phone'] ?? '' }}",
+                address: address
+            });
+
+            if (response.data.success) {
+                showNotification('Alamat berhasil ditambahkan', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showNotification(response.data.message || 'Gagal menambahkan alamat', 'error');
+            }
+        } catch (error) {
+            console.error('Update error:', error);
+            showNotification('Gagal menambahkan alamat', 'error');
+        }
+    });
 }
 
 function showNotification(message, type = 'success') {
